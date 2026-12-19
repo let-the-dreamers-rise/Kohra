@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Deploy KOHRA to your AWS account: stack, depth model, web app, CloudFront.
 #   AWS credentials come from the usual AWS CLI sources (env vars, profile, SSO).
-#   scripts/deploy.sh path/to/depth_anything_v2_vits.onnx
+#   scripts/deploy.sh [path/to/depth_anything_v2_vits.onnx]   (downloads the model when no path is given)
 set -euo pipefail
 cd "$(dirname "$0")/.."
-MODEL=${1:?path to depth_anything_v2_vits.onnx}
+MODEL_URL=https://github.com/fabio-sim/Depth-Anything-ONNX/releases/download/v2.0.0/depth_anything_v2_vits.onnx
+MODEL=${1:-/tmp/depth_anything_v2_vits.onnx}
+[ -f "$MODEL" ] || curl -fsSL -o "$MODEL" "$MODEL_URL"
 REGION=${AWS_REGION:-ap-south-1}
 STACK=${STACK:-kohra}
 export AWS_DEFAULT_REGION=$REGION
