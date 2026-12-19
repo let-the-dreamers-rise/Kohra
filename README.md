@@ -17,6 +17,7 @@ KOHRA turns the phone already on the dashboard into that instrument.
 | | |
 |---|---|
 | **Measure** | Point the phone at the road. KOHRA reads the fog's visibility in metres, gives the uncertainty band, and turns it into a safe speed: the speed at which you can stop inside half of what you can see. |
+| **Fog or smog** | From the same photo, KOHRA tells water fog (slow down, it can lift fast) from smog haze (wear a mask) by how the red, green and blue light fade. This follows a May 2026 finding that real fog reverses the camera's colour order. |
 | **See through** | A live WebGL dehaze splits the screen into "you see" and "KOHRA sees". A red line on the road marks **"You are blind beyond 112 m"**, with a distance ruler painted on the tarmac from the phone's own tilt. |
 | **Fog radar** | Every phone reading and 45 airport instruments (METAR, refreshed every 10 minutes) on one live map of north India. |
 | **Fog Ahead** | Tell KOHRA your trip. When any phone or airport on your route reports under 200 m, you get an email warning before you drive into it. |
@@ -33,6 +34,8 @@ KOHRA needs distances to recover `β`, and a phone has no laser. Instead:
 1. **Phone geometry gives metres.** Camera height and the gyroscope's tilt put an exact distance on every row of road in the frame.
 2. **The road's own brightness curve gives β.** As the road recedes it brightens toward the fog's glow. KOHRA fits Koschmieder's curve to that brightness, row by row, with a robust grid fit that shrugs off shadows and lane paint.
 3. **A depth model checks what is road.** Depth Anything V2 (ONNX, on Lambda), scaled to metres by the same geometry, marks pixels that sit off the road plane (a car, a wall) so they never enter the fit. On scenes with too little road it takes over and fits the whole scene instead.
+
+4. **The colours say fog or smog.** Each colour fades at its own rate, `β ∝ λ^−α`. Smog dims blue first (α ≈ 1–2). Fog dims every colour alike, and past about 92% humidity it reverses the order, giving α < 0 ([Sim et al. 2026](https://doi.org/10.1039/d5em00826c)). Earlier camera methods needed fixed targets at lidar-measured distances ([Kim & Noh 2021](https://doi.org/10.3390/s21217282)). KOHRA fits one shared β and α to the red, green and blue fades along the road. The papers and the test numbers are in [docs/research.md](docs/research.md).
 
 It runs in about half a second on Lambda. Full method and its limits: [Science page](web/src/pages/Science.tsx), [docs/accuracy.md](docs/accuracy.md).
 

@@ -19,11 +19,15 @@ export default function Science() {
         <p>A car or a wall in your lane is closer than the road behind it and would fool the fit. Depth Anything V2 (ONNX, on AWS Lambda), scaled to metres by the same phone geometry, flags every pixel that sits off the road plane, and those pixels are left out. When too little road is in view, KOHRA fits the dark-channel haze map (He et al., CVPR 2009) of the whole scene against that metric depth instead.</p>
       </section>
       <section>
+        <h2>5. Fog or smog? Read the colours</h2>
+        <p>Extinction depends on wavelength as <code>β ∝ λ<sup>−α</sup></code>. Smog particles are far smaller than light's wavelength and dim blue first (α ≈ 1–2; Delhi's winter air averages α ≈ 1.19, Attri et al. 2016). Fog droplets are 10–20 µm across and dim every colour almost alike. A May 2026 study found that past about 92% humidity, real fog <em>reverses</em> the order, so a camera reads α below zero (Sim et al., Environ. Sci.: Processes Impacts 2026). Until now that measurement needed dark targets at lidar-measured distances and a fixed camera (Kim &amp; Noh, Sensors 2021). KOHRA fits the red, green and blue fades along the road with one shared β and α. The phone's own geometry supplies the distances, so it gives the answer in the same photo: water fog means slow down, smog means wear a mask.</p>
+      </section>
+      <section>
         <h2>Tested, not claimed</h2>
         <p>On 80 unseen KITTI road frames fogged to a known visibility, one photo each gave a median of 53 m for true 50 m, 114 m for 100 m and 225 m for 200 m. Single readings land within ±50% about 55–68% of the time under 200 m, so KOHRA averages: dashcam mode reads every 5 seconds and the fog radar pools every phone nearby. Full numbers and the test method are in docs/accuracy.md in the repository.</p>
       </section>
       <section>
-        <h2>5. See through it, and stop in time</h2>
+        <h2>6. See through it, and stop in time</h2>
         <p>Invert the law, <code>J = (I − A) / t + A</code>, on the GPU every frame, and the fog lifts. The safe speed is the largest speed whose reaction distance (2 s) plus braking distance on a wet road (μ = 0.4) fits inside half the visibility, because in fog the hazard is a stopped vehicle that appears only at the edge of what you can see.</p>
       </section>
       <section>
@@ -32,6 +36,7 @@ export default function Science() {
           <li>Readings assume a roughly flat road ahead and a level horizon. Hills and sharp bends widen the range shown.</li>
           <li>At night, headlight glare breaks the daylight fog model. KOHRA is built for dawn and day fog.</li>
           <li>One reading is coarse, and past about 300 m it gets rough: the far road covers only a few pixel rows.</li>
+          <li>Fog or smog is a hint: phone white balance can shift the colours. It is tested on synthetic fog only, and the visibility number does not depend on it.</li>
           <li>Phone readings are cross-checked live against airport instruments on the fog radar. KOHRA is a driving aid, not a replacement for official weather warnings.</li>
         </ul>
       </section>

@@ -12,6 +12,14 @@ const SMALL_W = 160;
 
 type Src = { kind: 'camera' } | { kind: 'sample'; i: number };
 
+// A single frame's colour split is noisy; the median of the last few is far steadier (docs/research.md).
+const AIR_WINDOW = 5;
+const AEROSOL_LABEL: Record<string, string> = {
+  fog: 'Water fog: all colours fade alike. Slow down, it can lift fast',
+  'fog with smog': 'Fog with smog: wet haze. Slow down and wear a mask',
+  'smog haze': 'Smog haze: blue fades first. Wear an N95 mask',
+};
+
 export default function Measure() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
@@ -33,6 +41,9 @@ export default function Measure() {
   const [pos, setPos] = useState<{ lat: number; lon: number } | null>(null);
   const [share, setShare] = useState(true);
   const lastSpoken = useRef<number>(0);
+  const alphas = useRef<number[]>([]);
+  const [steadyAir, setSteadyAir] = useState<{ kind: string; alpha: number; n: number } | null>(null);
+  useEffect(() => { alphas.current = []; setSteadyAir(null); }, [src]);
   const liveSmooth = useRef<number | null>(null);
 
   // sources
@@ -156,6 +167,11 @@ export default function Measure() {
         ...(src.kind === 'camera' && pos ? { lat: pos.lat, lon: pos.lon, share_photo: share } : {}),
       });
       setResult(r);
+      if (r.ok && r.angstrom != null) {
+        alphas.current = [...alphas.current, r.angstrom].slice(-AIR_WINDOW);
+        const a = [...alphas.current].sort((x, y) => x - y)[Math.floor(alphas.current.length / 2)];
+        setSteadyAir({ kind: a < 0.5 ? 'fog' : a > 1.0 ? 'smog haze' : 'fog with smog', alpha: a, n: alphas.current.length });
+      }
       if (voice !== 'off' && Date.now() - lastSpoken.current > 15000) {
         lastSpoken.current = Date.now();
         const text = voice === 'hi'
@@ -229,6 +245,12 @@ export default function Measure() {
           <div className="facts">
             <span>Range {result.visibility_range_m[0]}–{result.visibility_range_m[1]} m</span>
             <span>Extinction β = {result.beta_per_m.toFixed(4)} /m</span>
+            {result.aerosol && (
+              <span className={`aer aer-${(steadyAir?.kind ?? result.aerosol).replace(/ /g, '-')}`} title="Ångström exponent of the red, green and blue fades, median of the last readings">
+                {AEROSOL_LABEL[steadyAir?.kind ?? result.aerosol]} · α = {(steadyAir?.alpha ?? result.angstrom ?? 0).toFixed(2)}
+                {steadyAir && steadyAir.n > 1 ? ` · ${steadyAir.n} readings` : ''}
+              </span>
+            )}
             {result.cell && <span>Added to fog radar · cell {result.cell}</span>}
           </div>
         )}

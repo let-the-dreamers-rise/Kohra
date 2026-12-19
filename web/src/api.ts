@@ -4,6 +4,7 @@ export type Measurement = {
   ok: boolean; reason?: string; visibility_m: number; visibility_range_m: [number, number];
   fog_class: string; safe_speed_kmh: number; beta_per_m: number; airlight: number[];
   horizon_row_frac: number; wall_row_frac: number | null; reading_id?: string; cell?: string;
+  angstrom?: number | null; aerosol?: 'fog' | 'fog with smog' | 'smog haze' | null;
 };
 export type Reading = { lat: number; lon: number; visibility_m: number; ts: number; source: 'phone' | 'airport'; icao?: string; name?: string; raw?: string; fog_class?: string; rvr_m?: number[] };
 

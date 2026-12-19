@@ -15,6 +15,8 @@ DEPTH_SIZE = 518
 AIRLIGHT_TOL = 0.03
 ROAD_DEPTH_AGREE = 0.6
 ROAD_MIN_REACH_M = 30.0
+CAMERA_LAMBDA_NM = np.array([600.0, 530.0, 460.0])  # effective R, G, B wavelengths of a phone sensor
+ANGSTROM_FOG_MAX, ANGSTROM_SMOG_MIN = 0.5, 1.0
 # Single-frame road-profile fits read long on held-out KITTI frames 200-279 (eval/accuracy.py);
 # dividing by their median ratio keeps the error on the safe side of zero.
 ROAD_PROFILE_GAIN = 1.088
@@ -159,17 +161,10 @@ def metric_depth(disp: np.ndarray, dg: np.ndarray, ground: np.ndarray):
     return d, scale, shift
 
 
-def road_profile(img: np.ndarray, dg: np.ndarray, band=(0.3, 0.7), airlight: float | None = None,
-                 depth: np.ndarray | None = None):
-    """Fit Koschmieder's law to the road's brightness curve, row by row.
-
-    Each road row has a known distance from phone height and tilt. Its median luminance follows
-    L(d) = A - (A - Lr) * exp(-beta * d), which is linear in (A, Lr) for a fixed beta, so a
-    robust grid over beta needs no optimiser. Returns (beta, A, Lr) or None.
-    """
+def _road_rows(img: np.ndarray, dg: np.ndarray, band, depth: np.ndarray | None):
+    """Distance and median RGB of every row that shows road, plus the horizon's RGB (airlight prior)."""
     H, W = img.shape[:2]
     c0, c1 = int(W * band[0]), int(W * band[1])
-    lum = img.mean(2)
     road = np.ones((H, c1 - c0), bool)
     if depth is not None:  # a pixel is road only if the depth model also puts it on the ground plane
         road = depth[:, c0:c1] >= ROAD_DEPTH_AGREE * np.nan_to_num(dg[:, c0:c1], nan=np.inf)
@@ -177,29 +172,68 @@ def road_profile(img: np.ndarray, dg: np.ndarray, band=(0.3, 0.7), airlight: flo
     if len(rows) < 12 or dg[rows[0], 0] < ROAD_MIN_REACH_M:
         return None  # too little road in view to see the fog build up along it
     d = np.array([dg[r, 0] for r in rows])
-    y = np.array([np.median(lum[r, c0:c1][road[r]]) for r in rows])
-    if airlight is None:  # the far road at the horizon has faded into the fog's own brightness
-        r0 = int(np.where(np.isfinite(dg[:, 0]))[0][0])
-        airlight = float(np.median(lum[max(r0 - 2, 0):r0 + 2, c0:c1]))
+    rgb = np.array([np.median(img[r, c0:c1][road[r]], axis=0) for r in rows])
+    r0 = int(np.where(np.isfinite(dg[:, 0]))[0][0])  # the far road at the horizon has faded into the fog's glow
+    air = np.median(img[max(r0 - 2, 0):r0 + 2, c0:c1].reshape(-1, 3), axis=0)
+    return d, rgb, air
+
+
+def _fit_at(d: np.ndarray, y: np.ndarray, airlight: float, beta: float):
+    """Robust (A, Lr) for one beta: L(d) = A - (A - Lr) exp(-beta d) is linear in A and Lr. Returns (cost, A, Lr)."""
+    e = np.exp(-beta * d)
+    X = np.stack([1 - e, e], 1)
+    w = np.ones_like(y)
+    for _ in range(4):  # Huber-style reweighting against shadows and cars
+        sw = np.sqrt(w)
+        coef, *_ = np.linalg.lstsq(X * sw[:, None], y * sw, rcond=None)
+        res = y - X @ coef
+        w = 1 / np.sqrt(1 + (res / 0.02) ** 2)
+    A, Lr = coef
+    if not (y.max() - 0.02 <= A <= 1.05) or Lr < -0.05:
+        return math.inf, A, Lr
+    cost = float(np.sum(2 * (np.sqrt(1 + (res / 0.02) ** 2) - 1))) + len(y) * ((A - airlight) / AIRLIGHT_TOL) ** 2
+    return cost, float(A), float(Lr)
+
+
+def road_profile(img: np.ndarray, dg: np.ndarray, band=(0.3, 0.7), depth: np.ndarray | None = None):
+    """Fit Koschmieder's law to the road's brightness curve, row by row.
+
+    Each road row has a known distance from phone height and tilt; a robust grid over beta finds
+    the fade toward the fog's glow. Returns (beta, A, Lr) or None.
+    """
+    rows = _road_rows(img, dg, band, depth)
+    if rows is None:
+        return None
+    d, rgb, air = rows
+    y, al = rgb.mean(1), float(air.mean())
+    fits = [(*_fit_at(d, y, al, b), b) for b in np.geomspace(MOR_K / 3000, MOR_K / 10, 240)]
+    cost, A, Lr, beta = min(fits, key=lambda f: f[0])
+    return (float(beta), A, Lr) if math.isfinite(cost) else None
+
+
+def aerosol(img: np.ndarray, dg: np.ndarray, depth: np.ndarray | None, beta0: float):
+    """Angstrom exponent of the extinction from the red, green and blue fades (beta ~ lambda^-alpha).
+
+    Fog droplets (10-20 um) dim all colours alike, and near saturation red fades first (alpha <= 0);
+    dry smog particles (<1 um) dim blue more (alpha ~1-2). One beta and alpha shared across the three
+    channels keeps the estimate stable. Returns {"angstrom", "aerosol"} or None.
+    """
+    rows = _road_rows(img, dg, (0.3, 0.7), depth)
+    if rows is None:
+        return None
+    d, rgb, air = rows
+    scale = (CAMERA_LAMBDA_NM / 550.0)
     best = None
-    for beta in np.geomspace(MOR_K / 3000, MOR_K / 10, 240):
-        e = np.exp(-beta * d)
-        X = np.stack([1 - e, e], 1)
-        w = np.ones_like(y)
-        for _ in range(4):  # Huber-style reweighting against shadows and cars
-            sw = np.sqrt(w)
-            coef, *_ = np.linalg.lstsq(X * sw[:, None], y * sw, rcond=None)
-            res = y - X @ coef
-            w = 1 / np.sqrt(1 + (res / 0.02) ** 2)
-        A, Lr = coef
-        if not (y.max() - 0.02 <= A <= 1.05) or Lr < -0.05:
-            continue
-        cost = float(np.sum(2 * (np.sqrt(1 + (res / 0.02) ** 2) - 1)))
-        if airlight is not None:  # the fog's own brightness, from the dark channel, anchors A
-            cost += len(y) * ((A - airlight) / AIRLIGHT_TOL) ** 2
-        if best is None or cost < best[0]:
-            best = (cost, float(beta), float(A), float(Lr))
-    return best[1:] if best else None
+    for alpha in np.linspace(-1.0, 3.0, 17):
+        for b in beta0 * np.geomspace(0.5, 2.0, 15):
+            cost = sum(_fit_at(d, rgb[:, c], float(air[c]), float(b * scale[c] ** -alpha))[0] for c in range(3))
+            if best is None or cost < best[0]:
+                best = (cost, float(alpha))
+    if best is None or not math.isfinite(best[0]):
+        return None
+    a = best[1]
+    kind = "fog" if a < ANGSTROM_FOG_MAX else ("smog haze" if a > ANGSTROM_SMOG_MIN else "fog with smog")
+    return {"angstrom": round(a, 2), "aerosol": kind}
 
 def measure(img: np.ndarray, depth: DepthModel | None, height_m: float = 1.3,
             pitch_deg: float = 5.0, hfov_deg: float = 65.0, disp: np.ndarray | None = None) -> dict:
@@ -221,12 +255,14 @@ def measure(img: np.ndarray, depth: DepthModel | None, height_m: float = 1.3,
     if sel.sum() < 500 and road_profile(img, dg) is None:
         return {"ok": False, "reason": "not enough fog-lit scene; point at the road ahead"}
     prof = road_profile(img, dg, depth=d if disp is not None else None)
+    aer = None
     if prof is not None:
         beta = prof[0]
         bands = [road_profile(img, dg, b, depth=d if disp is not None else None) for b in ((0.2, 0.45), (0.35, 0.65), (0.55, 0.8))]
         bs = [b[0] for b in bands if b is not None] + [beta]
         lo, hi = min(bs), max(bs)
         method = "road-profile"
+        aer = aerosol(img, dg, d if disp is not None else None, beta)
     else:
         beta, lo, hi = _fit_beta(d[sel], -np.log(t[sel]))
         method = "scene-depth"
@@ -249,6 +285,8 @@ def measure(img: np.ndarray, depth: DepthModel | None, height_m: float = 1.3,
         "wall_row_frac": (wall_row / H) if wall_row is not None else None,
         "pixels_used": int(sel.sum()),
         "method": method,
+        "angstrom": aer["angstrom"] if aer else None,
+        "aerosol": aer["aerosol"] if aer else None,
     }
 
 

@@ -70,3 +70,24 @@ def test_safe_speed_and_classes():
     v = E.safe_speed_kmh(100) / 3.6  # must stop within half the visibility
     assert v * 2.0 + v * v / (2 * 0.4 * 9.81) == pytest.approx(50, rel=0.02)
     assert E.fog_class(30) == "Very dense fog" and E.fog_class(150) == "Dense fog" and E.fog_class(5000) == "Clear"
+
+
+def colour_fog(vis_m, alpha, air=0.86, seed=1):
+    """Each channel fades with its own extinction beta_c = beta * (lambda_c / 550 nm) ** -alpha."""
+    dg, _, _ = E.ground_distance(H, W, HEIGHT, PITCH, HFOV)
+    rng = np.random.default_rng(seed)
+    albedo = 0.22 + rng.normal(0, 0.015, (H, W))
+    dd = np.nan_to_num(dg, nan=1e9)
+    chans = []
+    for lam in E.CAMERA_LAMBDA_NM:
+        t = np.where(np.isnan(dg), 0.0, np.exp(-E.MOR_K / vis_m * (lam / 550.0) ** -alpha * dd))
+        chans.append(albedo * t + air * (1 - t))
+    return np.clip(np.stack(chans, 2), 0, 1).astype(np.float32), dg
+
+
+@pytest.mark.parametrize("alpha,kind", [(-0.5, "fog"), (0.0, "fog"), (1.5, "smog haze")])
+def test_aerosol_tells_fog_from_smog(alpha, kind):
+    img, dg = colour_fog(100, alpha)
+    beta = E.road_profile(img, dg)[0]
+    r = E.aerosol(img, dg, None, beta)
+    assert abs(r["angstrom"] - alpha) <= 0.3 and r["aerosol"] == kind
