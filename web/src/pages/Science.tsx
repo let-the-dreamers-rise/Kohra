@@ -36,6 +36,7 @@ export default function Science() {
           <li>Readings assume a roughly flat road ahead and a level horizon. Hills and sharp bends widen the range shown.</li>
           <li>At night, headlight glare breaks the daylight fog model. KOHRA is built for dawn and day fog.</li>
           <li>One reading is coarse, and past about 300 m it gets rough: the far road covers only a few pixel rows.</li>
+          <li>Walk mode's stopping distance assumes a car at 50 km/h on a wet road (2 s reaction, μ = 0.4). It is advice for crossing safely, not a guarantee that drivers have seen you.</li>
           <li>Fog or smog is a hint: phone white balance can shift the colours. It is tested on synthetic fog only, and the visibility number does not depend on it.</li>
           <li>Phone readings are cross-checked live against airport instruments on the fog radar. KOHRA is a driving aid, not a replacement for official weather warnings.</li>
         </ul>

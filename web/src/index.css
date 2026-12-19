@@ -128,3 +128,14 @@ main { min-height: 100vh; }
   .readout { min-width: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .wipe img.clear, .wipe-line, .hero-copy { animation: none; } }
+
+/* walk mode: large targets, high contrast, readable without the camera view */
+.walk { max-width: 720px; margin: 0 auto; padding: 110px 24px 60px; }
+.walk-video { position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.walk-title { font-family: var(--display); font-weight: 600; font-size: clamp(40px, 8vw, 64px); margin: 0 0 10px; }
+.walk-start { display: block; width: 100%; min-height: 160px; margin: 28px 0 18px; border-radius: 32px; border: none; cursor: pointer; font-family: var(--display); font-weight: 600; font-size: 56px; color: #fff; background: linear-gradient(135deg, #ff8a4c, #ff2d55); box-shadow: 0 20px 60px -20px #ff2d55aa; }
+.walk-start.on { background: #1b1b26; border: 3px solid var(--hot); color: var(--hot); }
+.walk-start:focus-visible, .walk .chip:focus-visible { outline: 4px solid var(--ice); outline-offset: 4px; }
+.walk-opts .chip { min-height: 52px; font-size: 18px; padding: 0 20px; }
+.walk-said { font-size: 26px; line-height: 1.4; color: var(--ink); margin-top: 28px; }
+.walk-big { font-family: var(--display); font-size: 120px; font-weight: 600; margin: 10px 0 0; color: var(--hot); }

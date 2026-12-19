@@ -21,6 +21,7 @@ KOHRA turns the phone already on the dashboard into that instrument.
 | **See through** | A live WebGL dehaze splits the screen into "you see" and "KOHRA sees". A red line on the road marks **"You are blind beyond 112 m"**, with a distance ruler painted on the tarmac from the phone's own tilt. |
 | **Fog radar** | Every phone reading and 45 airport instruments (METAR, refreshed every 10 minutes) on one live map of north India. |
 | **Fog Ahead** | Tell KOHRA your trip. When any phone or airport on your route reports under 200 m, you get an email warning before you drive into it. |
+| **Walk mode** | For blind and low-vision pedestrians: KOHRA says out loud how far drivers can see you and how far a car needs to stop, and vibrates when it couldn't stop in time. It works with TalkBack and VoiceOver, in Hindi or English. |
 | **Hands-free voice** | Dashcam mode measures every 5 seconds and speaks warnings in Hindi or English (Amazon Polly, Kajal neural voice). |
 
 No app to install: it is a phone web app behind CloudFront, so camera and gyroscope just work.

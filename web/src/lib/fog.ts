@@ -28,6 +28,12 @@ export function safeSpeedKmh(visM: number, reactionS = 2.0, mu = 0.4) {
   return Math.max(0, Math.round(v * 3.6));
 }
 
+/** Metres a car needs to stop from `kmh`: reaction distance plus braking on a wet road. */
+export function stoppingDistanceM(kmh: number, reactionS = 2.0, mu = 0.4) {
+  const v = kmh / 3.6;
+  return Math.round(v * reactionS + (v * v) / (2 * mu * 9.81));
+}
+
 export function fogClass(v: number) {
   if (v < 50) return 'Very dense fog';
   if (v < 200) return 'Dense fog';
