@@ -1,0 +1,9 @@
+backend/layer/python/
+node_modules/
+dist/
+__pycache__/
+*.onnx
+.env
+aws.txt
+backend/.aws-sam/
+packaged.yaml

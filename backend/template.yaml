@@ -1,0 +1,217 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: KOHRA - every phone a fog instrument. Physics engine, fog radar, trip watch, driver voice.
+
+Parameters:
+  Stage:
+    Type: String
+    Default: prod
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [x86_64]
+    CodeUri: src/
+    Timeout: 20
+    MemorySize: 512
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref Table
+        DATA_BUCKET: !Ref DataBucket
+        ALERT_TOPIC: !Ref AlertTopic
+        APP_URL: !Sub "https://${Cdn.DomainName}"
+
+Resources:
+  Table:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: pk, AttributeType: S}
+        - {AttributeName: sk, AttributeType: S}
+        - {AttributeName: gsi1pk, AttributeType: S}
+        - {AttributeName: gsi1sk, AttributeType: N}
+      KeySchema:
+        - {AttributeName: pk, KeyType: HASH}
+        - {AttributeName: sk, KeyType: RANGE}
+      GlobalSecondaryIndexes:
+        - IndexName: recent
+          KeySchema:
+            - {AttributeName: gsi1pk, KeyType: HASH}
+            - {AttributeName: gsi1sk, KeyType: RANGE}
+          Projection: {ProjectionType: ALL}
+      TimeToLiveSpecification: {AttributeName: ttl, Enabled: true}
+      StreamSpecification: {StreamViewType: NEW_IMAGE}
+
+  DataBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      LifecycleConfiguration:
+        Rules:
+          - {Id: frames, Prefix: frames/, Status: Enabled, ExpirationInDays: 7}
+
+  WebBucket:
+    Type: AWS::S3::Bucket
+
+  WebBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref WebBucket
+      PolicyDocument:
+        Statement:
+          - Effect: Allow
+            Principal: {Service: cloudfront.amazonaws.com}
+            Action: s3:GetObject
+            Resource: !Sub "${WebBucket.Arn}/*"
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${Cdn}"
+
+  Oac:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub "${AWS::StackName}-oac"
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  Cdn:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        DefaultRootObject: index.html
+        HttpVersion: http2and3
+        Origins:
+          - Id: web
+            DomainName: !GetAtt WebBucket.RegionalDomainName
+            S3OriginConfig: {OriginAccessIdentity: ""}
+            OriginAccessControlId: !GetAtt Oac.Id
+          - Id: api
+            DomainName: !Sub "${Api}.execute-api.${AWS::Region}.amazonaws.com"
+            CustomOriginConfig: {OriginProtocolPolicy: https-only}
+        DefaultCacheBehavior:
+          TargetOriginId: web
+          ViewerProtocolPolicy: redirect-to-https
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+          Compress: true
+        CacheBehaviors:
+          - PathPattern: /api/*
+            TargetOriginId: api
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac
+        CustomErrorResponses:
+          - {ErrorCode: 403, ResponseCode: 200, ResponsePagePath: /index.html}
+
+  AlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      DisplayName: KOHRA fog alerts
+
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: api
+      CorsConfiguration:
+        AllowOrigins: ["*"]
+        AllowMethods: [GET, POST, OPTIONS]
+        AllowHeaders: [content-type]
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 50
+        ThrottlingRateLimit: 20
+
+  EngineLayer:
+    Type: AWS::Serverless::LayerVersion
+    Properties:
+      ContentUri: layer/
+      CompatibleRuntimes: [python3.12]
+
+  MeasureFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: measure.handler
+      MemorySize: 3008
+      Timeout: 30
+      Layers: [!Ref EngineLayer]
+      Environment:
+        Variables:
+          MODEL_BUCKET: !Ref DataBucket
+          MODEL_KEY: models/depth_anything_v2_vits.onnx
+          OMP_NUM_THREADS: "2"
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref Table}
+        - S3CrudPolicy: {BucketName: !Ref DataBucket}
+      Events:
+        Post: {Type: HttpApi, Properties: {ApiId: !Ref Api, Path: /measure, Method: POST}}
+
+  RadarFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: radar.handler
+      Policies:
+        - DynamoDBReadPolicy: {TableName: !Ref Table}
+      Events:
+        Get: {Type: HttpApi, Properties: {ApiId: !Ref Api, Path: /radar, Method: GET}}
+
+  MetarFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: metar.handler
+      Timeout: 60
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref Table}
+      Events:
+        Every10Min: {Type: Schedule, Properties: {Schedule: rate(10 minutes)}}
+
+  WatchFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: watch.handler
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref Table}
+        - Statement:
+            - Effect: Allow
+              Action: [sns:Subscribe]
+              Resource: !Ref AlertTopic
+      Events:
+        Create: {Type: HttpApi, Properties: {ApiId: !Ref Api, Path: /watch, Method: POST}}
+        Status: {Type: HttpApi, Properties: {ApiId: !Ref Api, Path: "/watch/{id}", Method: GET}}
+
+  AlertsFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: alerts.handler
+      Policies:
+        - DynamoDBReadPolicy: {TableName: !Ref Table}
+        - SNSPublishMessagePolicy: {TopicName: !GetAtt AlertTopic.TopicName}
+      Events:
+        Stream:
+          Type: DynamoDB
+          Properties:
+            Stream: !GetAtt Table.StreamArn
+            StartingPosition: LATEST
+            BatchSize: 50
+            FilterCriteria:
+              Filters:
+                - Pattern: '{"dynamodb":{"NewImage":{"gsi1pk":{"S":["READING","STATION"]}}}}'
+
+  VoiceFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: voice.handler
+      Policies:
+        - S3CrudPolicy: {BucketName: !Ref DataBucket}
+        - Statement:
+            - {Effect: Allow, Action: [polly:SynthesizeSpeech], Resource: "*"}
+      Events:
+        Post: {Type: HttpApi, Properties: {ApiId: !Ref Api, Path: /speak, Method: POST}}
+
+Outputs:
+  AppUrl: {Value: !Sub "https://${Cdn.DomainName}"}
+  ApiUrl: {Value: !Sub "https://${Api}.execute-api.${AWS::Region}.amazonaws.com/api"}
+  WebBucketName: {Value: !Ref WebBucket}
+  DataBucketName: {Value: !Ref DataBucket}
+  DistributionId: {Value: !Ref Cdn}
