@@ -139,3 +139,7 @@ main { min-height: 100vh; }
 .walk-opts .chip { min-height: 52px; font-size: 18px; padding: 0 20px; }
 .walk-said { font-size: 26px; line-height: 1.4; color: var(--ink); margin-top: 28px; }
 .walk-big { font-family: var(--display); font-size: 120px; font-weight: 600; margin: 10px 0 0; color: var(--hot); }
+.walk-works { margin-top: 48px; border-top: 1px solid #ffffff1a; padding-top: 24px; }
+.walk-works h2 { font-family: var(--display); font-weight: 600; font-size: 28px; margin: 0 0 12px; }
+.walk-works ul { margin: 0; padding-left: 22px; display: grid; gap: 12px; font-size: 18px; line-height: 1.5; color: var(--muted, #b9b7c8); }
+.walk-works b { color: var(--ink); }

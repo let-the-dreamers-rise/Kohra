@@ -21,22 +21,37 @@ function advice(r: Measurement, lang: Lang) {
       `पचास की रफ़्तार पर कार को रुकने के लिए ${stop} मीटर चाहिए।`,
       unsafe ? 'सड़क केवल सिग्नल पर पार करें, और चमकीले कपड़े पहनें।' : 'सड़क पार करते समय सावधान रहें।',
       smog ? 'हवा में स्मॉग है, मास्क पहनें।' : '',
-    ].join(' ');
+    ].filter(Boolean).join(' ');
   }
   return [
     `${fogClass(v)}. Drivers can see you from about ${v} metres.`,
     `A car at ${CITY_KMH} kilometres an hour needs ${stop} metres to stop.`,
     unsafe ? 'Cross only at a signal, and wear something bright.' : 'Take care when crossing.',
     smog ? 'The air is smoggy. Wear a mask.' : '',
-  ].join(' ');
+  ].filter(Boolean).join(' ');
+}
+
+function vibration(v: number) {
+  if (v < stoppingDistanceM(CITY_KMH)) return [900];
+  if (v < 200) return [200, 150, 200];
+  return [200];
+}
+
+/** Posts the reading as a system notification; Wear OS and Apple Watch mirror phone notifications. */
+async function notifyWatch(r: Measurement, text: string) {
+  if (!('Notification' in window) || Notification.permission !== 'granted' || !('serviceWorker' in navigator)) return;
+  const reg = await navigator.serviceWorker.getRegistration();
+  if (!reg) return;
+  const opts: NotificationOptions & { vibrate?: number[]; renotify?: boolean } = {
+    body: text, tag: 'kohra-walk', renotify: true, vibrate: vibration(r.visibility_m), icon: '/icon-192.png', badge: '/icon-192.png',
+  };
+  await reg.showNotification(`Fog: drivers see you at ${r.visibility_m} m`, opts);
 }
 
 /** One buzz for light fog, two for dense, a long one when drivers cannot stop in time. */
 function buzz(v: number) {
   if (!navigator.vibrate) return;
-  if (v < stoppingDistanceM(CITY_KMH)) navigator.vibrate([900]);
-  else if (v < 200) navigator.vibrate([200, 150, 200]);
-  else navigator.vibrate([200]);
+  navigator.vibrate(vibration(v));
 }
 
 export default function Walk() {
@@ -47,6 +62,7 @@ export default function Walk() {
   const [lang, setLang] = useState<Lang>('en');
   const [said, setSaid] = useState('Walk mode is off. Press start, then hold the phone at chest height, camera facing the street.');
   const [last, setLast] = useState<Measurement | null>(null);
+  const [watch, setWatch] = useState(() => 'Notification' in window && Notification.permission === 'granted');
   const pitch = useRef(SAMPLE.pitch);
 
   useEffect(() => {
@@ -81,11 +97,31 @@ export default function Walk() {
       const text = advice(r, lang);
       setSaid(text);
       buzz(r.visibility_m);
+      if (watch) notifyWatch(r, text).catch(() => undefined);
       api.speak(text, lang).then((a) => new Audio(`data:audio/mpeg;base64,${a.audio}`).play()).catch(() => {
         const u = new SpeechSynthesisUtterance(text); u.lang = lang === 'hi' ? 'hi-IN' : 'en-IN'; speechSynthesis.speak(u);
       });
     } catch { setSaid('No connection. Try again in a moment.'); }
-  }, [sample, lang]);
+  }, [sample, lang, watch]);
+
+  // Earbud and headset buttons: play/pause toggles Walk mode, next track asks for a reading now.
+  useEffect(() => {
+    const ms = navigator.mediaSession;
+    if (!ms) return;
+    ms.metadata = new MediaMetadata({ title: 'KOHRA Walk mode', artist: 'Fog warnings', artwork: [{ src: '/icon-512.png', sizes: '512x512', type: 'image/png' }] });
+    ms.setActionHandler('play', () => setOn(true));
+    ms.setActionHandler('pause', () => { setOn(false); setSaid('Walk mode is off.'); });
+    ms.setActionHandler('nexttrack', () => { read(); });
+    return () => { (['play', 'pause', 'nexttrack'] as const).forEach((a) => ms.setActionHandler(a, null)); };
+  }, [read]);
+
+  const toggleWatch = async () => {
+    if (watch) { setWatch(false); return; }
+    if (!('Notification' in window)) { setSaid('This browser cannot send notifications to a watch.'); return; }
+    const p = await Notification.requestPermission();
+    setWatch(p === 'granted');
+    setSaid(p === 'granted' ? 'Watch alerts on. Each reading also appears on your paired watch.' : 'Notifications are blocked, so watch alerts stay off.');
+  };
 
   useEffect(() => {
     if (!on) return;
@@ -105,10 +141,20 @@ export default function Walk() {
       <div className="row walk-opts" role="group" aria-label="Options">
         <button className={`chip ${lang === 'en' ? 'on' : ''}`} onClick={() => setLang('en')} aria-pressed={lang === 'en'}>English</button>
         <button className={`chip ${lang === 'hi' ? 'on' : ''}`} onClick={() => setLang('hi')} aria-pressed={lang === 'hi'}>हिन्दी</button>
+        <button className={`chip ${watch ? 'on' : ''}`} onClick={toggleWatch} aria-pressed={watch}>Watch alerts</button>
         <button className={`chip ${sample ? 'on' : ''}`} onClick={() => setSample((s) => !s)} aria-pressed={sample}>Try with a sample photo</button>
       </div>
       <p className="walk-said" role="status" aria-live="assertive">{said}</p>
       {last?.ok && <p className="walk-big" aria-hidden="true">{last.visibility_m} m</p>}
+      <section className="walk-works" aria-labelledby="works-h">
+        <h2 id="works-h">Works with what you already use</h2>
+        <ul>
+          <li><b>Screen readers and braille displays.</b> Every warning is a live announcement, so TalkBack and VoiceOver read it and send it to a connected braille display.</li>
+          <li><b>Smartwatches.</b> Turn on watch alerts and each reading arrives as a notification that a paired Wear OS watch or Apple Watch shows and buzzes.</li>
+          <li><b>Earbuds and headsets.</b> The play and pause button starts and stops Walk mode; next track asks for a reading now. Bone-conduction headsets keep traffic sounds audible.</li>
+          <li><b>Home screen and voice.</b> Add KOHRA to the home screen and long-press its icon for a Walk mode shortcut.</li>
+        </ul>
+      </section>
     </div>
   );
 }
