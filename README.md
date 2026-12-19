@@ -81,8 +81,7 @@ python scripts/local.py --model depth_anything_v2_vits.onnx     # open http://lo
 cd backend && pytest -q tests
 
 # Deploy to your AWS account
-aws s3 cp depth_anything_v2_vits.onnx s3://<data-bucket>/models/   # after the first deploy creates the bucket
-sam build -t backend/template.yaml && sam deploy --guided
+scripts/deploy.sh depth_anything_v2_vits.onnx   # stack, model upload, web build, CloudFront
 ```
 
 The depth model is Depth Anything V2 Small (Apache-2.0), exported to ONNX by fabio-sim/Depth-Anything-ONNX.

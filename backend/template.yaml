@@ -6,6 +6,10 @@ Parameters:
   Stage:
     Type: String
     Default: prod
+  AppUrl:
+    Type: String
+    Default: ""
+    Description: Public app address used in alert emails; scripts/deploy.sh fills it from the CloudFront output.
 
 Globals:
   Function:
@@ -19,7 +23,7 @@ Globals:
         TABLE_NAME: !Ref Table
         DATA_BUCKET: !Ref DataBucket
         ALERT_TOPIC: !Ref AlertTopic
-        APP_URL: !Sub "https://${Cdn.DomainName}"
+        APP_URL: !Ref AppUrl
 
 Resources:
   Table:
