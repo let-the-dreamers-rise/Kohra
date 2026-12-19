@@ -1,0 +1,49 @@
+{
+ "frames": 40,
+ "offset": 0,
+ "uncalibrated_median_ratio": 1.5548587102761282,
+ "objects": 129,
+ "hfov_deg": 81.43464801812478,
+ "scale_abs_rel_median": 0.1635450281706569,
+ "scale_abs_rel_mean": 9.531810769790296,
+ "scale_within_25pct": 0.6589147286821705,
+ "scale_signed_median": 0.08643015467456747,
+ "visibility": {
+  "50": {
+   "measured": 40,
+   "of": 40,
+   "median_est": 71.0,
+   "abs_rel_median": 0.42000000000000004,
+   "within_25pct": 0.375,
+   "within_50pct": 0.575,
+   "class_correct": 0.7
+  },
+  "100": {
+   "measured": 40,
+   "of": 40,
+   "median_est": 163.0,
+   "abs_rel_median": 0.63,
+   "within_25pct": 0.3,
+   "within_50pct": 0.45,
+   "class_correct": 0.65
+  },
+  "200": {
+   "measured": 40,
+   "of": 40,
+   "median_est": 329.0,
+   "abs_rel_median": 0.665,
+   "within_25pct": 0.275,
+   "within_50pct": 0.425,
+   "class_correct": 0.575
+  },
+  "400": {
+   "measured": 40,
+   "of": 40,
+   "median_est": 419.0,
+   "abs_rel_median": 0.52625,
+   "within_25pct": 0.35,
+   "within_50pct": 0.5,
+   "class_correct": 0.425
+  }
+ }
+}

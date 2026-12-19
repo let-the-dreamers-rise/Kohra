@@ -51,6 +51,8 @@ On 80 unseen KITTI road frames fogged to a known visibility, one photo each ([de
 
 Phone geometry alone put the depth model's distances to 259 annotated road users at a median 19% from truth. One photo is a coarse reading. The medians are unbiased, which is why dashcam mode and the shared radar average many.
 
+**Second test, in physically rendered fog.** KITTI's fog uses the same formula KOHRA inverts, so we also rendered a road inside real scattering fog with Blender's path tracer at seven known visibilities and measured each frame blind ([eval/blender_fog.py](eval/blender_fog.py)): 50 m read 48, 75 read 65, 100 read 81, 200 read 121, 400 read 146. Within 20% in dense fog; in lighter fog it under-reads, always toward "thicker than it is", the safe side for a warning. Why, and what we tried: [docs/research.md](docs/research.md#known-answer-test-in-path-traced-fog-blender).
+
 ## Built on AWS
 
 ```

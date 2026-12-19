@@ -25,6 +25,7 @@ export default function Science() {
       <section>
         <h2>Tested, not claimed</h2>
         <p>On 80 unseen KITTI road frames fogged to a known visibility, one photo each gave a median of 53 m for true 50 m, 114 m for 100 m and 225 m for 200 m. Single readings land within ±50% about 55–68% of the time under 200 m, so KOHRA averages: dashcam mode reads every 5 seconds and the fog radar pools every phone nearby. Full numbers and the test method are in docs/accuracy.md in the repository.</p>
+        <p>Because that fog uses the same formula KOHRA inverts, we also rendered a road inside physically simulated fog with Blender's path tracer and measured it blind: 50 m read 48 m, 100 m read 81 m, 200 m read 121 m. In lighter fog KOHRA under-reads, so its warnings err toward caution.</p>
       </section>
       <section>
         <h2>6. See through it, and stop in time</h2>

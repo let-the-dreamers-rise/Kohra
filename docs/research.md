@@ -34,6 +34,19 @@ The test used 25 unseen KITTI road frames. Each was fogged at 80 m and 200 m wit
 
 The middle "fog with smog" band takes the rest. One photo is a hint. KOHRA therefore labels the air from the median of the last 5 readings (25 s in dashcam mode). With that median, fog is read as smog, or smog as fog, at most 6% of the time. The median-of-5 figures come from resampling readings across frames. Five readings from one drive are more alike than that, so the field figure may be somewhat lower.
 
+## Known-answer test in path-traced fog (Blender)
+
+KITTI's fog is added with Koschmieder's own formula, so it can't catch a mistake in that model. For an independent check, `eval/blender_fog.py` renders a straight road inside a 30 m deep layer of scattering fog with Blender Cycles' volume path tracer (multiple scattering, forward-peaked phase function g = 0.6, overcast sky). The fog's extinction is set from a chosen visibility; KOHRA then measures each frame blind with the phone's height and tilt (`eval/blender_measure.py`, results in `eval/blender_heldout.json`).
+
+| Rendered visibility | 50 m | 75 m | 100 m | 150 m | 200 m | 300 m | 400 m |
+|---|---|---|---|---|---|---|---|
+| KOHRA reads | 48 m | 65 m | 81 m | 102 m | 121 m | 140 m | 146 m |
+| Error | −4% | −13% | −19% | −32% | −40% | −53% | −64% |
+
+Every frame was correctly labelled water fog by the colour test. In the dense fog that kills people (under 100 m) KOHRA is within 20%. Beyond that it under-reads, and always in the safe direction: it says the fog is thicker than it is. The renders show why: dry asphalt reflects more sky at grazing angles, so the far road brightens even in clear air (a clear-air render reads 91 m), and at 640 px everything past 150 m sits in the last four rows above the horizon. We tried a fit with a grazing-sheen term; it fixed the renders at 100 to 200 m but over-read KITTI by 40 to 60%, so we kept the current estimator.
+
+![Path-traced fog at 50, 100, 200 and 400 m](img/blender-fog-grid.jpg)
+
 ## Honest limits
 
 - The Ångström thresholds come from the physics and the papers above. KOHRA's test of them is synthetic: KITTI road frames fogged with a known α (see `docs/accuracy.md`). They have not yet been checked against a field instrument.

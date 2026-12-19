@@ -1,0 +1,86 @@
+[
+ {
+  "frame": "fog_50m.png",
+  "true_m": 50,
+  "kohra_m": 48,
+  "range_m": [
+   47,
+   49
+  ],
+  "error_pct": -4.0,
+  "method": "road-profile",
+  "aerosol": "fog"
+ },
+ {
+  "frame": "fog_75m.png",
+  "true_m": 75,
+  "kohra_m": 65,
+  "range_m": [
+   64,
+   67
+  ],
+  "error_pct": -13.3,
+  "method": "road-profile",
+  "aerosol": "fog"
+ },
+ {
+  "frame": "fog_100m.png",
+  "true_m": 100,
+  "kohra_m": 81,
+  "range_m": [
+   79,
+   87
+  ],
+  "error_pct": -19.0,
+  "method": "road-profile",
+  "aerosol": "fog"
+ },
+ {
+  "frame": "fog_150m.png",
+  "true_m": 150,
+  "kohra_m": 102,
+  "range_m": [
+   102,
+   110
+  ],
+  "error_pct": -32.0,
+  "method": "road-profile",
+  "aerosol": "fog"
+ },
+ {
+  "frame": "fog_200m.png",
+  "true_m": 200,
+  "kohra_m": 121,
+  "range_m": [
+   118,
+   127
+  ],
+  "error_pct": -39.5,
+  "method": "road-profile",
+  "aerosol": "fog"
+ },
+ {
+  "frame": "fog_300m.png",
+  "true_m": 300,
+  "kohra_m": 140,
+  "range_m": [
+   140,
+   146
+  ],
+  "error_pct": -53.3,
+  "method": "road-profile",
+  "aerosol": "fog"
+ },
+ {
+  "frame": "fog_400m.png",
+  "true_m": 400,
+  "kohra_m": 146,
+  "range_m": [
+   146,
+   157
+  ],
+  "error_pct": -63.5,
+  "method": "road-profile",
+  "aerosol": "fog"
+ }
+]
