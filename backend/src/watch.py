@@ -1,4 +1,4 @@
-"""Fog Mode trip watch.
+"""Fog Ahead trip watch.
 
 POST /watch       {name, email?, route: [[lat, lon], ...]} -> watch id; route cells indexed for alerts.
 GET  /watch/{id}  -> fog along the route right now (phone readings + airport instruments within 3 km).

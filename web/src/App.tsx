@@ -13,7 +13,7 @@ export default function App() {
         <nav>
           <NavLink to="/measure">Measure</NavLink>
           <NavLink to="/radar">Fog radar</NavLink>
-          <NavLink to="/watch">Fog Mode</NavLink>
+          <NavLink to="/watch">Fog Ahead</NavLink>
           <NavLink to="/science">Science</NavLink>
         </nav>
       </header>

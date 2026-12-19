@@ -29,7 +29,7 @@ flowchart LR
 | Model weights | S3 | 99 MB model is pulled to `/tmp` once per warm container, so the layer stays under Lambda's size cap. |
 | Fog radar | DynamoDB, geohash cells, GSI `recent`, TTL | One query per map refresh; old readings delete themselves after 6 h (airports after 72 h). |
 | Ground truth | EventBridge + Lambda | Airport METAR visibility is the instrument reading KOHRA is checked against, every 10 minutes. |
-| Fog Mode alerts | DynamoDB Streams + Lambda + SNS | A dense-fog reading wakes only the trips whose route crosses that geohash cell, with an SNS filter policy per trip. |
+| Fog Ahead alerts | DynamoDB Streams + Lambda + SNS | A dense-fog reading wakes only the trips whose route crosses that geohash cell, with an SNS filter policy per trip. |
 | Voice | Polly neural (Kajal) + S3 cache | Hands-free warnings in Hindi and English; each phrase is synthesised once. |
 | Delivery | CloudFront with Origin Access Control | One HTTPS origin for the app and `/api/*`, so phone camera and gyroscope permissions work. |
 | Infrastructure | AWS SAM (`backend/template.yaml`) | One `sam deploy` builds all of it in `ap-south-1` (Mumbai). |

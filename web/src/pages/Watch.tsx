@@ -51,7 +51,7 @@ export default function Watch() {
     <div className="radar">
       <FogMap readings={radar?.readings || []} stations={st} route={route} className="map full" />
       <aside className="panel glass">
-        <h2>Fog Mode</h2>
+        <h2>Fog Ahead</h2>
         {!id ? (
           <>
             <p className="muted">Tell KOHRA your trip. Every phone and airport instrument along the way watches the fog for you, and you get a warning before you drive into a wall of it.</p>
