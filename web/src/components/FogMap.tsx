@@ -1,12 +1,19 @@
 import * as maplibregl from 'maplibre-gl';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 type MLMap = maplibregl.Map;
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef } from 'react';
+
+maplibregl.setWorkerUrl(workerUrl);
 import type { Reading } from '../api';
 import { fogClass } from '../lib/fog';
 
 const STYLE = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
 const COLOR = ['step', ['get', 'v'], '#ff2d55', 50, '#ff6b3d', 200, '#ffb340', 500, '#ffe27a', 1000, '#9be7ff', 2000, '#5cf0b4'];
+
+function shortName(n: string) {
+  return n.split(/[/,]/)[0].replace(/ (Intl|Arpt|Airport|Int'l).*$/, '').trim();
+}
 
 function fc(items: Reading[]) {
   return {
@@ -14,7 +21,7 @@ function fc(items: Reading[]) {
     features: items.map((r) => ({
       type: 'Feature' as const,
       geometry: { type: 'Point' as const, coordinates: [r.lon, r.lat] },
-      properties: { v: r.visibility_m, name: r.name || r.icao || 'KOHRA phone', src: r.source, ts: r.ts, raw: r.raw || '' },
+      properties: { v: r.visibility_m, name: shortName(r.name || r.icao || 'KOHRA phone'), src: r.source, ts: r.ts, raw: r.raw || '' },
     })),
   };
 }
@@ -25,6 +32,8 @@ export default function FogMap({ readings, stations, route, center = [79.5, 25.5
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<MLMap | null>(null);
   const loaded = useRef(false);
+  const latest = useRef({ readings, stations, route });
+  latest.current = { readings, stations, route };
 
   useEffect(() => {
     if (!el.current) return;
@@ -40,7 +49,7 @@ export default function FogMap({ readings, stations, route, center = [79.5, 25.5
         'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, ['interpolate', ['linear'], ['get', 'v'], 50, 34, 1000, 14, 5000, 6], 9, ['interpolate', ['linear'], ['get', 'v'], 50, 160, 1000, 60, 5000, 20]],
         'circle-color': COLOR as never, 'circle-opacity': 0.22, 'circle-blur': 1 } });
       m.addLayer({ id: 'st-dot', type: 'circle', source: 'st', paint: { 'circle-radius': 6, 'circle-color': COLOR as never, 'circle-stroke-width': 2, 'circle-stroke-color': '#0b0b10' } });
-      m.addLayer({ id: 'st-label', type: 'symbol', source: 'st', layout: { 'text-field': ['concat', ['get', 'name'], '\n', ['to-string', ['get', 'v']], ' m'], 'text-size': 11, 'text-offset': [0, 1.6], 'text-font': ['Open Sans Semibold'] }, paint: { 'text-color': '#e9e9f2', 'text-halo-color': '#0b0b10', 'text-halo-width': 1.4 } });
+      m.addLayer({ id: 'st-label', type: 'symbol', source: 'st', filter: ['<', ['get', 'v'], 3000], layout: { 'text-field': ['concat', ['get', 'name'], '\n', ['to-string', ['get', 'v']], ' m'], 'text-size': 11, 'text-offset': [0, 1.6], 'text-font': ['Montserrat SemiBold'] }, paint: { 'text-color': '#e9e9f2', 'text-halo-color': '#0b0b10', 'text-halo-width': 1.4 } });
       m.addLayer({ id: 'ph-glow', type: 'circle', source: 'ph', paint: { 'circle-radius': 22, 'circle-color': COLOR as never, 'circle-opacity': 0.3, 'circle-blur': 1 } });
       m.addLayer({ id: 'ph-dot', type: 'circle', source: 'ph', paint: { 'circle-radius': 4, 'circle-color': COLOR as never, 'circle-stroke-width': 1.5, 'circle-stroke-color': '#fff' } });
       for (const id of ['st-dot', 'ph-dot']) {
@@ -59,6 +68,7 @@ export default function FogMap({ readings, stations, route, center = [79.5, 25.5
 
   const update = () => {
     const m = map.current; if (!m || !loaded.current) return;
+    const { readings, stations, route } = latest.current; // the load handler holds the first render's closure
     (m.getSource('st') as maplibregl.GeoJSONSource).setData(fc(stations));
     (m.getSource('ph') as maplibregl.GeoJSONSource).setData(fc(readings));
     (m.getSource('route') as maplibregl.GeoJSONSource).setData({ type: 'FeatureCollection', features: route ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: route.map(([a, b]) => [b, a]) } }] : [] });
