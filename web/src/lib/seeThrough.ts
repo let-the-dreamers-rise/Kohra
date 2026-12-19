@@ -13,7 +13,9 @@ void main(){
   J = clamp(J, 0., 1.);
   // gentle tone lift so recovered detail reads on a phone screen
   J = pow(J, vec3(0.92));
-  float useJ = uv.x < split ? mixv : 0.;
+  // beyond the fog wall (t near zero) nothing real is left to recover, so leave the fog as fog
+  float trust = smoothstep(0.12, 0.38, t);
+  float useJ = (uv.x < split ? mixv : 0.) * trust;
   o = vec4(mix(I, J, useJ), 1.);
   if (abs(uv.x - split) < 0.0016 && split < 0.999 && split > 0.001) o = vec4(1.);
 }`;
