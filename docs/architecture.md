@@ -6,9 +6,8 @@ flowchart LR
     CAM[Camera frame] --> SEE[WebGL see-through<br/>dark-channel dehaze, 60 fps]
     GYRO[Gyroscope tilt + phone height] --> RULER[Distance ruler + fog wall]
   end
-  Phone -- "HTTPS /api/*" --> CF[Amazon CloudFront]
-  CF -- static app --> S3W[(S3 web bucket)]
-  CF -- "/api/*" --> APIGW[API Gateway HTTP API]
+  Phone -- "HTTPS" --> APIGW[API Gateway HTTP API]
+  APIGW -- "/ (app)" --> WEB[Lambda: web] --> S3W[(S3 web bucket)]
   APIGW --> M[Lambda: measure<br/>Depth Anything V2 ONNX + Koschmieder fit]
   APIGW --> R[Lambda: radar]
   APIGW --> W[Lambda: watch]
@@ -31,7 +30,7 @@ flowchart LR
 | Ground truth | EventBridge + Lambda | Airport METAR visibility is the instrument reading KOHRA is checked against, every 10 minutes. |
 | Fog Ahead alerts | DynamoDB Streams + Lambda + SNS | A dense-fog reading wakes only the trips whose route crosses that geohash cell, with an SNS filter policy per trip. |
 | Voice | Polly neural (Kajal) + S3 cache | Hands-free warnings in Hindi and English; each phrase is synthesised once. |
-| Delivery | CloudFront with Origin Access Control | One HTTPS origin for the app and `/api/*`, so phone camera and gyroscope permissions work. |
+| Delivery | API Gateway + a small web Lambda reading S3 (CloudFront with Origin Access Control when `USE_CDN=true`) | One HTTPS origin for the app and `/api/*`, so phone camera and gyroscope permissions work. New AWS accounts must be verified before they can create CloudFront distributions, so the live demo uses the Lambda path. |
 | Infrastructure | AWS SAM (`backend/template.yaml`) | One `sam deploy` builds all of it in `ap-south-1` (Mumbai). |
 
 Data kept: a reading stores the visibility, the fit's uncertainty band, the geohash cell and the time. The photo is stored only when the user ticks "share frame", and S3 deletes it after 7 days.

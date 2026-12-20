@@ -6,7 +6,7 @@
 [![Built on AWS](https://img.shields.io/badge/built%20on-AWS-ff9900?logo=amazonwebservices&logoColor=white)](docs/architecture.md)
 [![Accuracy](https://img.shields.io/badge/accuracy-tested%20on%20KITTI-5b8def)](docs/accuracy.md)
 
-**Live app:** _deploying to CloudFront, ap-south-1_ · **Demo video:** _coming_ · **Architecture:** [docs/architecture.md](docs/architecture.md) · **Accuracy:** [docs/accuracy.md](docs/accuracy.md) · **Run it locally, no AWS account:** `python scripts/local.py --model depth_anything_v2_vits.onnx`
+**Live app:** [https://zcfuz2kbt4.execute-api.ap-south-1.amazonaws.com/api/](https://zcfuz2kbt4.execute-api.ap-south-1.amazonaws.com/api/) (open it on a phone) · **Demo video:** _coming_ · **Architecture:** [docs/architecture.md](docs/architecture.md) · **Accuracy:** [docs/accuracy.md](docs/accuracy.md) · **Run it locally, no AWS account:** `python scripts/local.py --model depth_anything_v2_vits.onnx`
 
 It is 5:40 AM on the Agra–Lucknow Expressway in late December. The headlights hit a white wall. Is it 30 m or 300 m? At 80 km/h that is the difference between stopping and the 40-car pile-ups that make the news every winter. In 2022, **14,583 people died in road crashes in fog and mist in India** (MoRTH, *Road Accidents in India 2022*). The instrument that measures visibility on a runway costs about ₹25 lakh. No driver has one.
 
@@ -24,7 +24,7 @@ KOHRA turns the phone already on the dashboard into that instrument.
 | **Walk mode** | For blind and low-vision pedestrians: KOHRA says out loud how far drivers can see you and how far a car needs to stop, and vibrates when it couldn't stop in time. It works with TalkBack and VoiceOver (and the braille displays they drive), mirrors each warning to a paired Wear OS or Apple Watch as a notification, answers earbud play/pause/next buttons, and installs to the home screen with a Walk mode shortcut. Hindi or English. |
 | **Hands-free voice** | Dashcam mode measures every 5 seconds and speaks warnings in Hindi or English (Amazon Polly, Kajal neural voice). |
 
-No app to install: it is a phone web app behind CloudFront, so camera and gyroscope just work.
+No app to install: it is a phone web app served from AWS over HTTPS, so camera and gyroscope just work.
 
 ## How the measurement works
 
@@ -56,18 +56,18 @@ Phone geometry alone put the depth model's distances to 259 annotated road users
 ## Built on AWS
 
 ```
-Phone ─► CloudFront ─► S3 (app)
+Phone ─► API Gateway ─► Lambda (web) ─► S3 (app)
               └─► API Gateway ─► Lambda measure (ONNX model from S3) ─► DynamoDB (geohash cells, TTL, stream)
                                ├► Lambda radar / watch / speak (Polly) │
 EventBridge (10 min) ─► Lambda METAR (45 airports) ─────────────────────┘
 DynamoDB stream ─► Lambda alerts ─► SNS (per-trip filter policy) ─► email
 ```
 
-Lambda (6 functions + ONNX Runtime layer), API Gateway HTTP API, DynamoDB (single table, GSI, TTL, Streams), S3 (2 buckets), CloudFront with Origin Access Control, an EventBridge schedule, SNS with filter policies, Amazon Polly neural voices. All in one AWS SAM template, deployed to `ap-south-1` (Mumbai). Why each piece is there: [docs/architecture.md](docs/architecture.md).
+Lambda (7 functions + ONNX Runtime layer), API Gateway HTTP API, DynamoDB (single table, GSI, TTL, Streams), S3 (2 buckets), an optional CloudFront distribution with Origin Access Control (`USE_CDN=true`; new accounts must be verified for CloudFront first, so the live demo serves the app from a Lambda behind the same HTTP API), an EventBridge schedule, SNS with filter policies, Amazon Polly neural voices. All in one AWS SAM template, deployed to `ap-south-1` (Mumbai). Why each piece is there: [docs/architecture.md](docs/architecture.md).
 
 ## What we set out to beat
 
-We read the READMEs of the last WeMakeDevs x AWS winners before building. Each brought something real into the cloud: Suraksha a Galaxy Watch, Vayu an ESP32 air sensor, WristHeat a smartwatch's heart rate, Beacon a voice loop over live AWS incidents. All of them ship infrastructure as code, tests and CI, and KOHRA does too (SAM, 18 tests, GitHub Actions, a no-account local mode).
+We read the READMEs of the last WeMakeDevs x AWS winners before building. Each brought something real into the cloud: Suraksha a Galaxy Watch, Vayu an ESP32 air sensor, WristHeat a smartwatch's heart rate, Beacon a voice loop over live AWS incidents. All of them ship infrastructure as code, tests and CI, and KOHRA does too (SAM, 22 tests, GitHub Actions, a no-account local mode).
 
 What KOHRA adds:
 
@@ -87,7 +87,7 @@ python scripts/local.py --model depth_anything_v2_vits.onnx     # open http://lo
 cd backend && pytest -q tests
 
 # Deploy to your AWS account
-scripts/deploy.sh   # stack, depth model, web build, CloudFront (works in AWS CloudShell)
+scripts/deploy.sh   # stack, depth model, web build, optional CloudFront with USE_CDN=true (works in AWS CloudShell)
 ```
 
 The depth model is Depth Anything V2 Small (Apache-2.0), exported to ONNX by fabio-sim/Depth-Anything-ONNX.
