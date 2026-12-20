@@ -43,7 +43,7 @@ export default function Home() {
       <section className="stat-band">
         <div><b>14,583</b><span>people killed in fog and mist crashes on Indian roads in 2022 (MoRTH)</span></div>
         <div><b>₹25 lakh</b><span>cost of one airport visibility instrument. KOHRA runs on the phone already in your pocket.</span></div>
-        <div><b>0.5 s</b><span>per measurement on AWS Lambda, with a 25-million-parameter depth model and pure optics</span></div>
+        <div><b>~2 s</b><span>per measurement on AWS Lambda, with a 25-million-parameter depth model and pure optics</span></div>
       </section>
     </div>
   );

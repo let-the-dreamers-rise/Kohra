@@ -24,7 +24,7 @@ flowchart LR
 
 | Piece | AWS service | Why this one |
 |---|---|---|
-| Visibility engine | Lambda (3 GB, Python 3.12, ONNX Runtime layer) | A 25M-parameter depth model plus the fit run in about half a second, and cost nothing when no one is driving. |
+| Visibility engine | Lambda (3 GB, Python 3.12, ONNX Runtime layer) | A 25M-parameter depth model plus the fit run in about two seconds warm, and cost nothing when no one is driving. |
 | Model weights | S3 | 99 MB model is pulled to `/tmp` once per warm container, so the layer stays under Lambda's size cap. |
 | Fog radar | DynamoDB, geohash cells, GSI `recent`, TTL | One query per map refresh; old readings delete themselves after 6 h (airports after 72 h). |
 | Ground truth | EventBridge + Lambda | Airport METAR visibility is the instrument reading KOHRA is checked against, every 10 minutes. |

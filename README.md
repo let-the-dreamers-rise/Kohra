@@ -38,7 +38,7 @@ KOHRA needs distances to recover `β`, and a phone has no laser. Instead:
 
 4. **The colours say fog or smog.** Each colour fades at its own rate, `β ∝ λ^−α`. Smog dims blue first (α ≈ 1–2). Fog dims every colour alike, and past about 92% humidity it reverses the order, giving α < 0 ([Sim et al. 2026](https://doi.org/10.1039/d5em00826c)). Earlier camera methods needed fixed targets at lidar-measured distances ([Kim & Noh 2021](https://doi.org/10.3390/s21217282)). KOHRA fits one shared β and α to the red, green and blue fades along the road. The papers and the test numbers are in [docs/research.md](docs/research.md).
 
-It runs in about half a second on Lambda. Full method and its limits: [Science page](web/src/pages/Science.tsx), [docs/accuracy.md](docs/accuracy.md).
+It runs in about two seconds on a warm Lambda (CloudWatch REPORT lines, 3 GB). Full method and its limits: [Science page](web/src/pages/Science.tsx), [docs/accuracy.md](docs/accuracy.md).
 
 ## Accuracy, measured, not claimed
 
