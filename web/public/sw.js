@@ -3,7 +3,7 @@
 const SHELL = 'kohra-shell-v1';
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(SHELL).then((c) => c.addAll(['/', '/manifest.webmanifest', '/icon-192.png'])));
+  e.waitUntil(caches.open(SHELL).then((c) => c.addAll(['./', 'manifest.webmanifest', 'icon-192.png'])));
   self.skipWaiting();
 });
 
@@ -18,7 +18,7 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(
     fetch(req)
       .then((res) => { const copy = res.clone(); caches.open(SHELL).then((c) => c.put(req, copy)); return res; })
-      .catch(() => caches.match(req).then((hit) => hit || caches.match('/'))),
+      .catch(() => caches.match(req).then((hit) => hit || caches.match('./'))),
   );
 });
 
@@ -27,7 +27,7 @@ self.addEventListener('notificationclick', (e) => {
   e.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
       const open = list.find((c) => c.url.includes('#/walk'));
-      return open ? open.focus() : self.clients.openWindow('/#/walk');
+      return open ? open.focus() : self.clients.openWindow('./#/walk');
     }),
   );
 });

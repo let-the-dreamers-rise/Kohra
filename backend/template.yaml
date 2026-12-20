@@ -9,13 +9,20 @@ Parameters:
   AppUrl:
     Type: String
     Default: ""
-    Description: Public app address used in alert emails; scripts/deploy.sh fills it from the CloudFront output.
+    Description: Public app address used in alert emails; scripts/deploy.sh fills it from the AppUrl output.
+  UseCdn:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+    Description: Serve the app through CloudFront. New accounts need AWS to verify them first; without it API Gateway serves the app.
+
+Conditions:
+  WithCdn: !Equals [!Ref UseCdn, "true"]
 
 Globals:
   Function:
     Runtime: python3.12
     Architectures: [x86_64]
-    CodeUri: src/
     Timeout: 20
     MemorySize: 512
     Environment:
@@ -59,6 +66,7 @@ Resources:
 
   WebBucketPolicy:
     Type: AWS::S3::BucketPolicy
+    Condition: WithCdn
     Properties:
       Bucket: !Ref WebBucket
       PolicyDocument:
@@ -73,6 +81,7 @@ Resources:
 
   Oac:
     Type: AWS::CloudFront::OriginAccessControl
+    Condition: WithCdn
     Properties:
       OriginAccessControlConfig:
         Name: !Sub "${AWS::StackName}-oac"
@@ -82,6 +91,7 @@ Resources:
 
   Cdn:
     Type: AWS::CloudFront::Distribution
+    Condition: WithCdn
     Properties:
       DistributionConfig:
         Enabled: true
@@ -110,6 +120,22 @@ Resources:
         CustomErrorResponses:
           - {ErrorCode: 403, ResponseCode: 200, ResponsePagePath: /index.html}
 
+  WebFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: web.handler
+      MemorySize: 256
+      Timeout: 10
+      Environment:
+        Variables:
+          WEB_BUCKET: !Ref WebBucket
+      Policies:
+        - S3ReadPolicy: {BucketName: !Ref WebBucket}
+      Events:
+        Root: {Type: HttpApi, Properties: {ApiId: !Ref Api, Path: /, Method: GET}}
+        Files: {Type: HttpApi, Properties: {ApiId: !Ref Api, Path: "/{proxy+}", Method: GET}}
+
   AlertTopic:
     Type: AWS::SNS::Topic
     Properties:
@@ -136,6 +162,7 @@ Resources:
   MeasureFn:
     Type: AWS::Serverless::Function
     Properties:
+      CodeUri: src/
       Handler: measure.handler
       MemorySize: 3008
       Timeout: 30
@@ -154,6 +181,7 @@ Resources:
   RadarFn:
     Type: AWS::Serverless::Function
     Properties:
+      CodeUri: src/
       Handler: radar.handler
       Policies:
         - DynamoDBReadPolicy: {TableName: !Ref Table}
@@ -163,6 +191,7 @@ Resources:
   MetarFn:
     Type: AWS::Serverless::Function
     Properties:
+      CodeUri: src/
       Handler: metar.handler
       Timeout: 60
       Policies:
@@ -173,6 +202,7 @@ Resources:
   WatchFn:
     Type: AWS::Serverless::Function
     Properties:
+      CodeUri: src/
       Handler: watch.handler
       Policies:
         - DynamoDBCrudPolicy: {TableName: !Ref Table}
@@ -187,6 +217,7 @@ Resources:
   AlertsFn:
     Type: AWS::Serverless::Function
     Properties:
+      CodeUri: src/
       Handler: alerts.handler
       Policies:
         - DynamoDBReadPolicy: {TableName: !Ref Table}
@@ -205,6 +236,7 @@ Resources:
   VoiceFn:
     Type: AWS::Serverless::Function
     Properties:
+      CodeUri: src/
       Handler: voice.handler
       Policies:
         - S3CrudPolicy: {BucketName: !Ref DataBucket}
@@ -214,8 +246,8 @@ Resources:
         Post: {Type: HttpApi, Properties: {ApiId: !Ref Api, Path: /speak, Method: POST}}
 
 Outputs:
-  AppUrl: {Value: !Sub "https://${Cdn.DomainName}"}
+  AppUrl: {Value: !If [WithCdn, !Sub "https://${Cdn.DomainName}/", !Sub "https://${Api}.execute-api.${AWS::Region}.amazonaws.com/api/"]}
   ApiUrl: {Value: !Sub "https://${Api}.execute-api.${AWS::Region}.amazonaws.com/api"}
   WebBucketName: {Value: !Ref WebBucket}
   DataBucketName: {Value: !Ref DataBucket}
-  DistributionId: {Value: !Ref Cdn}
+  DistributionId: {Condition: WithCdn, Value: !Ref Cdn}

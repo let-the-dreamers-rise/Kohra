@@ -6,7 +6,7 @@ import { fogClass, stoppingDistanceM } from '../lib/fog';
 // announced to screen readers; nothing depends on seeing the screen.
 const CITY_KMH = 50;
 const EVERY_MS = 8000;
-const SAMPLE = { src: '/samples/car-fog.jpg', pitch: 2.0, height: 1.2 };
+const SAMPLE = { src: 'samples/car-fog.jpg', pitch: 2.0, height: 1.2 };
 
 type Lang = 'en' | 'hi';
 
@@ -43,7 +43,7 @@ async function notifyWatch(r: Measurement, text: string) {
   const reg = await navigator.serviceWorker.getRegistration();
   if (!reg) return;
   const opts: NotificationOptions & { vibrate?: number[]; renotify?: boolean } = {
-    body: text, tag: 'kohra-walk', renotify: true, vibrate: vibration(r.visibility_m), icon: '/icon-192.png', badge: '/icon-192.png',
+    body: text, tag: 'kohra-walk', renotify: true, vibrate: vibration(r.visibility_m), icon: 'icon-192.png', badge: 'icon-192.png',
   };
   await reg.showNotification(`Fog: drivers see you at ${r.visibility_m} m`, opts);
 }
@@ -108,7 +108,7 @@ export default function Walk() {
   useEffect(() => {
     const ms = navigator.mediaSession;
     if (!ms) return;
-    ms.metadata = new MediaMetadata({ title: 'KOHRA Walk mode', artist: 'Fog warnings', artwork: [{ src: '/icon-512.png', sizes: '512x512', type: 'image/png' }] });
+    ms.metadata = new MediaMetadata({ title: 'KOHRA Walk mode', artist: 'Fog warnings', artwork: [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }] });
     ms.setActionHandler('play', () => setOn(true));
     ms.setActionHandler('pause', () => { setOn(false); setSaid('Walk mode is off.'); });
     ms.setActionHandler('nexttrack', () => { read(); });

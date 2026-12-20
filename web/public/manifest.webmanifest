@@ -2,18 +2,18 @@
   "name": "KOHRA · see through fog",
   "short_name": "KOHRA",
   "description": "Measure fog visibility with your phone camera, see through it, and get spoken fog warnings in Walk mode.",
-  "start_url": "/#/",
-  "scope": "/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#07070b",
   "theme_color": "#07070b",
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Walk mode", "short_name": "Walk", "description": "Spoken fog warnings for blind and low-vision pedestrians", "url": "/#/walk", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Measure fog", "short_name": "Measure", "url": "/#/measure", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Walk mode", "short_name": "Walk", "description": "Spoken fog warnings for blind and low-vision pedestrians", "url": "./#/walk", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Measure fog", "short_name": "Measure", "url": "./#/measure", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
   ]
 }

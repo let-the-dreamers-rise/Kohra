@@ -31,12 +31,12 @@ deploy() {
     --output-template-file backend/packaged.yaml >/dev/null
   aws cloudformation deploy --template-file backend/packaged.yaml --stack-name "$STACK" \
     --capabilities CAPABILITY_IAM CAPABILITY_AUTO_EXPAND --no-fail-on-empty-changeset \
-    --parameter-overrides "AppUrl=$1"
+    --parameter-overrides "AppUrl=$1" "UseCdn=${USE_CDN:-false}"
 }
 
 deploy "$(out AppUrl)"
 APP=$(out AppUrl)
-deploy "$APP"   # second pass writes the CloudFront address into the alert emails
+deploy "$APP"   # second pass writes the app address into the alert emails
 
 DATA=$(out DataBucketName)
 aws s3api head-object --bucket "$DATA" --key models/depth_anything_v2_vits.onnx >/dev/null 2>&1 ||
@@ -44,6 +44,7 @@ aws s3api head-object --bucket "$DATA" --key models/depth_anything_v2_vits.onnx 
 
 (cd web && npm ci --silent && npm run build --silent)
 aws s3 sync web/dist "s3://$(out WebBucketName)" --delete --only-show-errors
-aws cloudfront create-invalidation --distribution-id "$(out DistributionId)" --paths '/*' >/dev/null
+DIST=$(out DistributionId)
+[ -n "$DIST" ] && [ "$DIST" != "None" ] && aws cloudfront create-invalidation --distribution-id "$DIST" --paths '/*' >/dev/null
 
 echo "KOHRA is live at $APP"

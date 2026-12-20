@@ -32,7 +32,7 @@ def handler(event, _ctx):
                 Subject=f"KOHRA: fog wall on your route, {vis} m visibility",
                 Message=(f"Fog wall on your route: visibility {vis} m, measured by {src}.\n"
                          f"Location: {float(img['lat']):.4f}, {float(img['lon']):.4f}\n"
-                         f"Slow down before you reach it. Live view: {os.environ.get('APP_URL', '')}/#/watch/{wid}"),
+                         f"Slow down before you reach it. Live view: {os.environ.get('APP_URL', '').rstrip('/')}/#/watch/{wid}"),
                 MessageAttributes={"watch_id": {"DataType": "String", "StringValue": wid}},
             )
             sent += 1

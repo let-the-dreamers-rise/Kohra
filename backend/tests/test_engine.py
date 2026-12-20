@@ -91,3 +91,12 @@ def test_aerosol_tells_fog_from_smog(alpha, kind):
     beta = E.road_profile(img, dg)[0]
     r = E.aerosol(img, dg, None, beta)
     assert abs(r["angstrom"] - alpha) <= 0.3 and r["aerosol"] == kind
+
+
+def test_frames_without_a_usable_scene_never_crash():
+    rng = np.random.default_rng(0)
+    for img in (np.full((240, 320, 3), 0.5, np.float32), np.zeros((240, 320, 3), np.float32),
+                rng.random((240, 320, 3), dtype=np.float32)):
+        for pitch in (-20.0, 5.0, 40.0):
+            r = E.measure(img, None, 1.3, pitch, 65.0)
+            assert r["ok"] in (True, False) and (r["ok"] or r["reason"])

@@ -4,9 +4,9 @@ import { fogClass, fogColor, hazeMap, horizonRow, liveVisibility, rowForDistance
 import { SeeThrough } from '../lib/seeThrough';
 
 const SAMPLES = [
-  { id: 'motorway', label: 'Motorway, dense fog', src: '/samples/motorway-fog.jpg', pitch: 2.2, height: 1.3 },
-  { id: 'car', label: 'Roadside, thick fog', src: '/samples/car-fog.jpg', pitch: 2.0, height: 1.2 },
-  { id: 'highway', label: 'Highway, morning fog', src: '/samples/highway-fog.jpg', pitch: -14, height: 1.4 },
+  { id: 'motorway', label: 'Motorway, dense fog', src: 'samples/motorway-fog.jpg', pitch: 2.2, height: 1.3 },
+  { id: 'car', label: 'Roadside, thick fog', src: 'samples/car-fog.jpg', pitch: 2.0, height: 1.2 },
+  { id: 'highway', label: 'Highway, morning fog', src: 'samples/highway-fog.jpg', pitch: -14, height: 1.4 },
 ];
 const SMALL_W = 160;
 

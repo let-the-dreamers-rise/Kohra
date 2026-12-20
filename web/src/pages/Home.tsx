@@ -11,8 +11,8 @@ export default function Home() {
     <div className="home">
       <section className="hero">
         <div className="wipe">
-          <img src="/samples/motorway-fog.jpg" alt="Motorway in dense fog" />
-          <img src="/samples/motorway-clear.jpg" alt="The same motorway with the fog removed by KOHRA" className="clear" />
+          <img src="samples/motorway-fog.jpg" alt="Motorway in dense fog" />
+          <img src="samples/motorway-clear.jpg" alt="The same motorway with the fog removed by KOHRA" className="clear" />
           <div className="wipe-line" />
         </div>
         <div className="hero-copy">

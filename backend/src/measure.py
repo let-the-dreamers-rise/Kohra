@@ -21,8 +21,11 @@ def _model() -> K.DepthModel:
 
 def handler(event, _ctx):
     b = body(event)
-    raw = base64.b64decode(b["image"].split(",")[-1])
-    img = K.load_image(raw)
+    try:
+        raw = base64.b64decode(b["image"].split(",")[-1])
+        img = K.load_image(raw)
+    except Exception:
+        return resp(400, {"ok": False, "reason": "could not read the photo; try another image"})
     r = K.measure(img, _model(), height_m=float(b.get("height_m", 1.3)),
                   pitch_deg=float(b.get("pitch_deg", 4.0)), hfov_deg=float(b.get("hfov_deg", 65.0)))
     if not r["ok"]:

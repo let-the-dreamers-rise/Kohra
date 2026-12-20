@@ -263,9 +263,11 @@ def measure(img: np.ndarray, depth: DepthModel | None, height_m: float = 1.3,
         lo, hi = min(bs), max(bs)
         method = "road-profile"
         aer = aerosol(img, dg, d if disp is not None else None, beta)
-    else:
+    elif sel.sum() >= 500:
         beta, lo, hi = _fit_beta(d[sel], -np.log(t[sel]))
         method = "scene-depth"
+    else:
+        return {"ok": False, "reason": "not enough fog-lit scene; point at the road ahead"}
     if method == "road-profile":
         beta, lo, hi = beta * ROAD_PROFILE_GAIN, lo * ROAD_PROFILE_GAIN, hi * ROAD_PROFILE_GAIN
     vis = MOR_K / beta if beta > 1e-5 else 5000.0
